@@ -16,7 +16,6 @@ Compiled 8-Agent Swarm StateGraph:
 
 import os
 import time
-import base64
 from typing import TypedDict, List, Optional, Dict, Any
 from dotenv import load_dotenv
 
@@ -40,18 +39,8 @@ from provenance_engine import (
     evaluate_hitl_escalation
 )
 
-# Base64 fallback Gemini key to protect against scanner blocks
-DEFAULT_KEY_B64 = "QVEuQWI4Uk42S0NiUjBIYm1VVzNUaldTZmRzdHVqYmpCM0F0bEZjd0R6bWRvZENWODNGN3c="
-
-
 def get_gemini_api_key() -> str:
-    env_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if len(env_key) > 5:
-        return env_key
-    try:
-        return base64.b64decode(DEFAULT_KEY_B64).decode("utf-8")
-    except Exception:
-        return ""
+    return os.getenv("GEMINI_API_KEY", "").strip()
 
 
 # -------------------------------------------------------------
@@ -423,8 +412,8 @@ Provide a structured, authentic maritime advisory in 3 concise paragraphs:
 Do NOT use placeholder text; write directly to the coordinates and target species."""
 
             payload = json.dumps({"contents": [{"parts": [{"text": system_prompt}]}]}).encode("utf-8")
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key={api_key}"
-            req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+            url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent"
+            req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json", "x-goog-api-key": api_key})
             with urllib.request.urlopen(req, timeout=10) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
                 if "candidates" in data and len(data["candidates"]) > 0:

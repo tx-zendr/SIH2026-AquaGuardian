@@ -57,7 +57,6 @@ class OrchestrateRequest(BaseModel):
     lang: Optional[str] = Field("en", description="Indic language code: en, hi, ml, ta")
     scenario: Optional[str] = Field("normal", description="Scenario mode: normal, high_swell, imbl_violation")
     vessel_id: Optional[str] = Field("artisanal_motorboat", description="Vessel profile identifier")
-    apiKey: Optional[str] = Field(None, description="Optional runtime Gemini API key override")
 
 
 class DecisionMatrixRequest(BaseModel):
@@ -114,9 +113,6 @@ def get_health():
 @app.post("/api/orchestrate")
 def post_orchestrate(req: OrchestrateRequest):
     """Executes the full 8-agent LangGraph Swarm workflow and returns synthesized advisory."""
-    if req.apiKey and len(req.apiKey.strip()) > 5:
-        os.environ["GEMINI_API_KEY"] = req.apiKey.strip()
-
     result = run_orchestration(
         query=req.prompt,
         lat=req.lat if req.lat is not None else 9.93,

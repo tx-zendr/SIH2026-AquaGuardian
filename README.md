@@ -42,29 +42,28 @@
 
 ---
 
-## 🚀 How to Run the Prototype
+## Run the prototype locally
 
-### 1. Environment Setup (`.env`)
-Your Gemini API Key is loaded securely from the root `.env` file:
-```env
-GEMINI_API_KEY=your_gemini_api_key_here
-PORT=3000
-```
+This demo uses simulated scenarios. Do not use its output for navigation or voyage clearance.
 
-### 2. Start the LangGraph Python Backend
-```powershell
+From the repository root, create and activate a Python virtual environment. Install the Python and Node dependencies with the following commands.
+
+```sh
+python -m pip install -r requirements.txt
+npm ci
 python server.py
 ```
-*Backend runs on `http://localhost:3000`.*
 
-### 3. Run Standalone LangGraph in Terminal (Judges Favorite)
-```powershell
-python agent_graph.py
-```
-*Executes the compiled LangGraph StateGraph directly in your console.*
+Check [API health](http://localhost:3000/api/health). Leave that process running and start the dashboard in a second terminal at the repository root.
 
-### 4. Start the Frontend
-```powershell
+```sh
 npm run dev
 ```
-*Open [http://localhost:5173/](http://localhost:5173/) in your browser.*
+
+Open [the dashboard](http://localhost:5173). Use port 5173 for local development. The dashboard uses a local simulation if the backend is unavailable.
+
+### Optional Gemini synthesis
+
+Copy [.env.example](.env.example) to `.env` and set `GEMINI_API_KEY` on the server before startup. Leave it empty to use the deterministic fallback. Never put a key in browser code or request bodies.
+
+Run `python agent_graph.py` to exercise the graph without the dashboard. The alternative Node server (`npm start`) also uses port 3000, so run only one backend at a time.

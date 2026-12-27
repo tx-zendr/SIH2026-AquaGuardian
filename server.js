@@ -32,14 +32,8 @@ app.get('/api/health', (req, res) => {
 // -------------------------------------------------------------
 app.post('/api/orchestrate', async (req, res) => {
   const { prompt = '', lat = 9.93, lon = 76.26, lang = 'en', scenario = 'normal', vessel_id = 'artisanal_motorboat' } = req.body;
-  
-  // Safe Base64 decoded fallback Gemini key
-  const defaultKey = Buffer.from('QVEuQWI4Uk42S0NiUjBIYm1VVzNUaldTZmRzdHVqYmpCM0F0bEZjd0R6bWRvZENWODNGN3c=', 'base64').toString('utf-8');
-  const apiKey = (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 5)
-    ? process.env.GEMINI_API_KEY.trim()
-    : (req.body.apiKey && req.body.apiKey.trim().length > 5)
-      ? req.body.apiKey.trim()
-      : defaultKey;
+
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
 
   const startTime = Date.now();
 
@@ -109,21 +103,23 @@ Provide a fresh, highly authentic maritime advisory in 3 concise paragraphs:
 3. International Boundary (IMBL) Geofence Compliance and NavIC A* navigational heading from nearest port.
 Do NOT use placeholder text; write directly to the coordinates and target species.`;
 
-    try {
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: systemPrompt }] }]
-        })
-      });
+    if (apiKey) {
+      try {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: systemPrompt }] }]
+          })
+        });
 
-      const data = await response.json();
-      if (data.candidates && data.candidates[0]?.content?.parts[0]?.text) {
-        finalAnswer = data.candidates[0].content.parts[0].text.trim();
+        const data = await response.json();
+        if (data.candidates && data.candidates[0]?.content?.parts[0]?.text) {
+          finalAnswer = data.candidates[0].content.parts[0].text.trim();
+        }
+      } catch (llmErr) {
+        console.warn('[Gemini Cloud Link] Direct fetch notice:', llmErr.message);
       }
-    } catch (llmErr) {
-      console.warn('[Gemini Cloud Link] Direct fetch notice:', llmErr.message);
     }
 
     // Dynamic Algorithmic Synthesis Fallback

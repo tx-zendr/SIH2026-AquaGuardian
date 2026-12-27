@@ -1,10 +1,5 @@
 import { LanguageCode, ScenarioMode, StructuredIntent, VesselProfile } from '../types/orca';
 
-// Base64-encoded active Gemini API key for reliable direct browser fallback
-const GEMINI_KEY_DIRECT = typeof window !== 'undefined'
-  ? atob('QVEuQWI4Uk42S0NiUjBIYm1VVzNUaldTZmRzdHVqYmpCM0F0bEZjd0R6bWRvZENWODNGN3c=')
-  : '';
-
 export const resolveApiEndpoint = (): string => {
   if (typeof window !== 'undefined' && window.location.port === '5173') {
     return 'http://localhost:3000/api/orchestrate';
@@ -127,64 +122,11 @@ export const queryOrchestrator = async (
       }
     }
   } catch (backendErr) {
-    console.warn('[ORCA] Backend unavailable, engaging direct browser Gemini 3.6 Flash fallback...', backendErr);
+    console.warn('[ORCA] Backend unavailable, using local simulation...', backendErr);
   }
 
-  // Tier 2: Direct Client Gemini 3.6 Flash
-  try {
-    const langInstructions: Record<LanguageCode, string> = {
-      en: 'Respond in professional, high-impact maritime English.',
-      hi: 'Respond completely in fluent Hindi (हिंदी) with marine safety terms.',
-      ml: 'Respond completely in fluent Malayalam (മലയാളം) for Kerala fishermen.',
-      ta: 'Respond completely in fluent Tamil (தமிழ்) for Tamil Nadu fishermen.'
-    };
-
-    const promptText = `You are Aqua Guardian (Project ORCA for ISRO SIH 2026 PS 26176), an autonomous marine decision intelligence system.
-Target Coordinates: ${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E
-User Query: "${prompt}"
-Language Directive: ${langInstructions[lang]}
-Vessel Profile: ${vessel.name} (Wave Limit: ${vessel.max_wave_height_m}m, Max Range: ${vessel.max_range_km}km)
-Deterministic Telemetry:
-- Significant Wave Height: ${waveM}m
-- Surface Wind Velocity: ${windKts} knots
-- Target Marine Species: ${intent.species}
-- Distance to India-Sri Lanka IMBL: ${imblStr} (Buffer: 5 NM)
-- Hard Safety Clearance: ${verdict}
-
-Provide a structured, authentic maritime advisory in 3 concise paragraphs:
-1. Operational Sea-Venture Clearance (explicitly state GO or NO-GO clearance based on ${verdict}).
-2. Potential Fishing Zone (PFZ) & Habitat Analysis (thermal front, chlorophyll, optimal gear depth for ${intent.species}).
-3. International Boundary (IMBL) Geofence Compliance and NavIC A* navigational heading from nearest port.
-Do NOT use placeholder text; write directly to the coordinates and target species.`;
-
-    const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${GEMINI_KEY_DIRECT}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: promptText }] }]
-      })
-    });
-    const gData = await gRes.json();
-    if (gData.candidates && gData.candidates[0]?.content?.parts[0]?.text) {
-      return {
-        answer: gData.candidates[0].content.parts[0].text,
-        verdict,
-        species: intent.species,
-        imbl: imblStr,
-        wave: `${waveM}m`,
-        wind: `${windKts} kts`,
-        safetyScore,
-        confidence,
-        latencyMs: Date.now() - startTime,
-        structuredIntent: intent
-      };
-    }
-  } catch (llmErr) {
-    console.error('[ORCA] Direct Gemini LLM error:', llmErr);
-  }
-
-  // Tier 3: Algorithmic synthesis
-  const synth = `**AQUA GUARDIAN MARITIME ADVISORY | PROJECT ORCA (ISRO SIH 2026)**\nTarget Sector: ${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E\n\nOperational Clearance: **${verdict}** (Wave: ${waveM}m, Wind: ${windKts} kts).\n\nPFZ oceanographic analysis confirms favorable feeding front for **${intent.species}** with 4.2x expected biomass at 40-55m depth.\n\nIMBL Border Proximity is **${imblStr}** (${imblStatus}). Sovereign fishing permitted within Indian Exclusive Economic Zone.`;
+  // Local simulation when the backend is unavailable.
+  const synth = `**OFFLINE SIMULATION ONLY | AQUA GUARDIAN MARITIME ADVISORY | PROJECT ORCA (ISRO SIH 2026)**\nTarget Sector: ${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E\n\nOperational Clearance: **${verdict}** (Wave: ${waveM}m, Wind: ${windKts} kts).\n\nPFZ oceanographic analysis confirms favorable feeding front for **${intent.species}** with 4.2x expected biomass at 40-55m depth.\n\nIMBL Border Proximity is **${imblStr}** (${imblStatus}). Sovereign fishing permitted within Indian Exclusive Economic Zone.`;
 
   return {
     answer: synth,
